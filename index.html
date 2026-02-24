@@ -3,63 +3,93 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/x-icon" href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQuEoR_1Pta7vW13nLmVP4Ip_AZKmV8zM72hQ&s">
-    <title>Document</title>
+    <title>Splinterlands Collection</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
-    <h1>Splinterlands Info</h1>
-    <p><input type="text" id="user"><button id="btnSend">Enviar</button></p>
-    <div id="info"></div>
+    <div class="container">
+        <header>
+            <p class="tag">// card database</p>
+            <h1>SPLINTER<span>LANDS</span></h1>
+        </header>
+
+        <div class="search-bar">
+            <input type="text" id="user" placeholder="INTRODUCE UN USUARIO">
+            <button id="btnSend">EJECUTAR</button>
+        </div>
+
+        <div id="info"></div>
+    </div>
+
     <script>
-    const base_apiUrl = 'https://game-api.splinterlands.com/cards/collection/';
-    function consulta(user){
-        user = user.trim();
-        let info = document.querySelector("#info");
-        if (user!=''){
-            let apiUrl = base_apiUrl+user
-            fetch(apiUrl)
-                .then(response => {
-                    if (!response.ok) throw new Error('Usuario no encontrado');
-                    return response.json();
-                })
-                .then(data => {
-                    const totalFisicas = data.cards.length;
-                    const unicas = new Set(data.cards.map(card => card.card_detail_id)).size;
+        const base_apiUrl = 'https://game-api.splinterlands.com/cards/collection/';
 
-                    // Contar por colección (copias y únicas)
-                    const porColeccion = {};
-                    data.cards.forEach(card => {
-                        const set = card.card_set;
-                        if (!porColeccion[set]) porColeccion[set] = { fisicas: 0, ids: new Set() };
-                        porColeccion[set].fisicas++;
-                        porColeccion[set].ids.add(card.card_detail_id);
+        function consulta(user) {
+            user = user.trim();
+            const info = document.querySelector("#info");
+
+            if (user !== '') {
+                const apiUrl = base_apiUrl + user;
+                fetch(apiUrl)
+                    .then(response => {
+                        if (!response.ok) throw new Error('Usuario no encontrado');
+                        return response.json();
+                    })
+                    .then(data => {
+                        const totalFisicas = data.cards.length;
+                        const unicas = new Set(data.cards.map(c => c.card_detail_id)).size;
+
+                        const porColeccion = {};
+                        data.cards.forEach(card => {
+                            const set = card.card_set;
+                            if (!porColeccion[set]) porColeccion[set] = { fisicas: 0, ids: new Set() };
+                            porColeccion[set].fisicas++;
+                            porColeccion[set].ids.add(card.card_detail_id);
+                        });
+
+                        let html = `<div class="player-name">${data.player}</div>`;
+
+                        html += `<div class="stats-grid">
+                            <div class="stat-box" style="animation-delay:0.05s">
+                                <div class="stat-label">// cartas físicas</div>
+                                <div class="stat-value">${totalFisicas}</div>
+                            </div>
+                            <div class="stat-box" style="animation-delay:0.1s">
+                                <div class="stat-label">// cartas únicas</div>
+                                <div class="stat-value">${unicas}</div>
+                            </div>
+                        </div>`;
+
+                        html += `<div class="collections-title">// por colección</div>`;
+
+                        let delay = 0.1;
+                        for (const [set, datos] of Object.entries(porColeccion)) {
+                            html += `<div class="collection-row" style="animation-delay:${delay}s">
+                                <div class="collection-name">${set}</div>
+                                <div class="pill fisicas"><span>${datos.fisicas}</span>físicas</div>
+                                <div class="pill unicas"><span>${datos.ids.size}</span>únicas</div>
+                            </div>`;
+                            delay += 0.05;
+                        }
+
+                        info.innerHTML = html;
+                    })
+                    .catch(err => {
+                        info.innerHTML = `<div class="error-msg">// ERROR: ${err.message}</div>`;
                     });
-
-                    let html = `<p><strong>Jugador:</strong> ${data.player}</p>`;
-                    html += `<p><strong>Total cartas:</strong> ${totalFisicas} | <strong>Únicas:</strong> ${unicas}</p>`;
-                    html += `<h3>Por colección:</h3><ul>`;
-                    for (const [set, datos] of Object.entries(porColeccion)) {
-                        html += `<li>${set}: ${datos.fisicas} cartas / ${datos.ids.size} únicas</li>`;
-                    }
-                    html += `</ul>`;
-                    info.innerHTML = html;
-                })
-                .catch(err => {
-                    info.textContent = 'Error: ' + err.message;
-                });
+            } else {
+                info.innerHTML = `<div class="error-msg">// ERROR: debes introducir un usuario</div>`;
+            }
         }
-        else{
-            info.textContent = 'Debes introducir un usuario.';
-        }
-    };
 
-    document.querySelector('#btnSend').addEventListener('click',()=>{
-        consulta(document.querySelector('#user').value);
-    });
+        document.querySelector('#btnSend').addEventListener('click', () => {
+            consulta(document.querySelector('#user').value);
+        });
 
-    document.querySelector('#user').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') consulta(e.target.value);
-    });
+        document.querySelector('#user').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') consulta(e.target.value);
+        });
     </script>
 </body>
 </html>
